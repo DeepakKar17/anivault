@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AniVault — My Anime Collection</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #18181f;
+    --bg4: #1e1e28;
+    --card: #1a1a24;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f8;
+    --text2: #9090b0;
+    --text3: #5a5a7a;
+    --accent: #e63946;
+    --accent2: #ff6b6b;
+    --purple: #7c3aed;
+    --blue: #3b82f6;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --pink: #ec4899;
+    --teal: #14b8a6;
+    --orange: #f97316;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- SIDEBAR ---- */
+  #sidebar {
+    position: fixed; left:0; top:0; bottom:0;
+    width: 220px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    z-index: 100;
+    transition: transform 0.3s;
+  }
+  .logo {
+    padding: 28px 24px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .logo-sub { font-size: 11px; color: var(--text3); letter-spacing: 3px; margin-top: 2px; }
+  nav { padding: 16px 12px; flex: 1; overflow-y: auto; }
+  .nav-label { font-size: 10px; letter-spacing: 2px; color: var(--text3); padding: 8px 12px 4px; text-transform: uppercase; }
+  .nav-btn {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 8px;
+    border: none; background: none; color: var(--text2);
+    font-family: 'DM Sans', sans-serif; font-size: 14px;
+    cursor: pointer; width: 100%; text-align: left;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover { background: var(--bg3); color: var(--text); }
+  .nav-btn.active { background: rgba(230,57,70,0.15); color: var(--accent2); }
+  .nav-btn .icon { width: 18px; text-align: center; font-size: 16px; }
+  .nav-count {
+    margin-left: auto; background: var(--bg4);
+    font-size: 11px; font-family: 'JetBrains Mono', monospace;
+    padding: 2px 7px; border-radius: 20px; color: var(--text3);
+  }
+
+  /* ---- MAIN ---- */
+  #main {
+    margin-left: 220px;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+  }
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex; align-items: center; gap: 16px;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .header-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px; letter-spacing: 1px; color: var(--text);
+  }
+  .header-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .search-box {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 14px;
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+    outline: none; width: 220px;
+    transition: border-color 0.2s;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .btn {
+    background: var(--accent); color: #fff;
+    border: none; padding: 9px 18px; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  .btn:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-ghost {
+    background: var(--bg3); color: var(--text2); border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--bg4); color: var(--text); }
+  #content { padding: 28px 32px; flex: 1; }
+
+  /* ---- SECTION PAGES ---- */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ---- STATS BAR ---- */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 14px; margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 20px;
+  }
+  .stat-label { font-size: 11px; color: var(--text3); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
+  .stat-val { font-family: 'Bebas Neue', sans-serif; font-size: 36px; color: var(--text); line-height: 1; }
+  .stat-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+  .stat-accent { color: var(--accent); }
+  .stat-green { color: var(--green); }
+  .stat-blue { color: var(--blue); }
+  .stat-purple { color: var(--purple); }
+
+  /* ---- GENRE FILTER ---- */
+  .genre-filter {
+    display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px;
+  }
+  .genre-pill {
+    padding: 6px 14px; border-radius: 20px; font-size: 13px;
+    border: 1px solid var(--border); background: var(--bg3);
+    color: var(--text2); cursor: pointer; transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .genre-pill:hover { border-color: var(--border2); color: var(--text); }
+  .genre-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* ---- ANIME GRID ---- */
+  .anime-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .anime-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden; transition: all 0.2s;
+    position: relative;
+  }
+  .anime-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .anime-card-top {
+    padding: 18px 18px 14px;
+  }
+  .anime-card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+  .anime-title { font-weight: 600; font-size: 15px; color: var(--text); line-height: 1.3; }
+  .anime-status {
+    font-size: 11px; padding: 3px 9px; border-radius: 20px;
+    white-space: nowrap; flex-shrink: 0; font-weight: 500;
+  }
+  .status-completed { background: rgba(16,185,129,0.15); color: var(--green); }
+  .status-watching { background: rgba(59,130,246,0.15); color: var(--blue); }
+  .status-dropped { background: rgba(239,68,68,0.15); color: #ef4444; }
+  .status-planned { background: rgba(107,114,128,0.15); color: #9ca3af; }
+  .anime-genre {
+    font-size: 11px; color: var(--text3); margin-bottom: 12px; letter-spacing: 0.5px;
+  }
+  .progress-wrap { margin-bottom: 12px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-bottom: 5px; }
+  .progress-bar { background: var(--bg3); border-radius: 4px; height: 5px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.4s; }
+  .progress-fill.complete { background: var(--green); }
+  .seasons-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .season-badge {
+    font-size: 11px; padding: 3px 9px; border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace; font-weight: 500;
+  }
+  .season-done { background: rgba(16,185,129,0.15); color: var(--green); }
+  .season-partial { background: rgba(59,130,246,0.15); color: var(--blue); }
+  .season-none { background: var(--bg3); color: var(--text3); }
+  .anime-meta { display: flex; gap: 12px; font-size: 12px; color: var(--text3); }
+  .card-actions {
+    padding: 10px 18px 14px;
+    border-top: 1px solid var(--border);
+    display: flex; gap: 8px;
+  }
+  .btn-sm {
+    font-size: 12px; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--bg3);
+    color: var(--text2); cursor: pointer; transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-sm:hover { background: var(--bg4); color: var(--text); border-color: var(--border2); }
+  .btn-sm.danger:hover { background: rgba(230,57,70,0.15); color: var(--accent); border-color: var(--accent); }
+
+  /* ---- MODAL ---- */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75); z-index: 200;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2); border: 1px solid var(--border2);
+    border-radius: 16px; width: 100%; max-width: 540px;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-header {
+    padding: 22px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-title { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; }
+  .modal-close { background: none; border: none; color: var(--text2); cursor: pointer; font-size: 20px; padding: 4px; border-radius: 6px; }
+  .modal-close:hover { color: var(--text); background: var(--bg3); }
+  .modal-body { padding: 22px 24px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; color: var(--text3); letter-spacing: 1px; margin-bottom: 6px; display: block; text-transform: uppercase; }
+  .form-input {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-footer { padding: 16px 24px 22px; display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ---- SEASONS EDITOR ---- */
+  .seasons-editor { display: flex; flex-direction: column; gap: 8px; }
+  .season-row {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg3); border-radius: 8px; padding: 8px 12px;
+    border: 1px solid var(--border);
+  }
+  .season-row input { background: none; border: none; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; flex: 1; outline: none; }
+  .season-row input[type=number] { width: 60px; flex: none; text-align: center; }
+  .season-row .sep { color: var(--text3); font-size: 12px; }
+  .add-season-btn { background: none; border: 1px dashed var(--border); color: var(--text3); border-radius: 8px; padding: 7px; font-size: 12px; cursor: pointer; transition: all 0.15s; width: 100%; }
+  .add-season-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ---- WATCH SOURCES PAGE ---- */
+  .sources-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .source-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 20px; transition: all 0.2s;
+  }
+  .source-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .source-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .source-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 14px; letter-spacing: 1px;
+  }
+  .source-name { font-weight: 600; font-size: 15px; }
+  .source-domain { font-size: 12px; color: var(--text3); margin-bottom: 12px; font-family: 'JetBrains Mono', monospace; }
+  .source-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .source-tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: var(--bg3); color: var(--text2); }
+  .source-link {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--accent2); text-decoration: none;
+    font-weight: 500;
+  }
+  .source-link:hover { color: var(--accent); }
+
+  /* ---- PROGRESS PAGE ---- */
+  .chart-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px 24px; margin-bottom: 20px;
+  }
+  .chart-title { font-size: 14px; font-weight: 500; margin-bottom: 6px; color: var(--text); }
+  .chart-sub { font-size: 12px; color: var(--text3); margin-bottom: 20px; }
+  .progress-log { margin-top: 24px; }
+  .log-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .log-date { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text3); width: 90px; flex-shrink: 0; }
+  .log-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .log-desc { font-size: 13px; color: var(--text2); }
+  .log-desc strong { color: var(--text); }
+  .log-eps { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text3); }
+
+  /* ---- EMPTY STATE ---- */
+  .empty-state { text-align: center; padding: 80px 20px; }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty-title { font-size: 18px; font-weight: 500; margin-bottom: 8px; }
+  .empty-text { font-size: 14px; color: var(--text2); }
+
+  /* ---- SECTION DIVIDER ---- */
+  .section-header { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 1px; color: var(--text); }
+  .section-count { font-size: 12px; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+
+  /* ---- SCROLLBAR ---- */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--bg4); border-radius: 3px; }
+
+  /* ---- NOTIFICATION ---- */
+  #toast {
+    position: fixed; bottom: 28px; right: 28px;
+    background: var(--green); color: #fff;
+    padding: 12px 20px; border-radius: 10px; font-size: 14px;
+    font-weight: 500; z-index: 999; transform: translateY(80px);
+    transition: transform 0.3s; pointer-events: none;
+  }
+  #toast.show { transform: translateY(0); }
+
+  @media (max-width: 768px) {
+    #sidebar { transform: translateX(-100%); }
+    #main { margin-left: 0; }
+    header { padding: 12px 16px; }
+    #content { padding: 16px; }
+    .stats-bar { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ======== SIDEBAR ======== -->
+<div id="sidebar">
+  <div class="logo">
+    <div class="logo-title">AniVault</div>
+    <div class="logo-sub">My Collection</div>
+  </div>
+  <nav>
+    <div class="nav-label">Library</div>
+    <button class="nav-btn active" onclick="showPage('dashboard')">
+      <span class="icon">📊</span> Dashboard
+    </button>
+    <button class="nav-btn" onclick="showPage('library')">
+      <span class="icon">🎌</span> All Anime <span class="nav-count" id="nav-total">0</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('library'); filterStatus('watching')">
+      <span class="icon">▶️</span> Watching <span class="nav-count" id="nav-watching">0</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('library'); filterStatus('completed')">
+      <span class="icon">✅</span> Completed <span class="nav-count" id="nav-completed">0</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('library'); filterStatus('planned')">
+      <span class="icon">📋</span> Planned <span class="nav-count" id="nav-planned">0</span>
+    </button>
+    <button class="nav-btn" onclick="showPage('library'); filterStatus('dropped')">
+      <span class="icon">⛔</span> Dropped <span class="nav-count" id="nav-dropped">0</span>
+    </button>
+    <div class="nav-label" style="margin-top:8px">More</div>
+    <button class="nav-btn" onclick="showPage('progress')">
+      <span class="icon">📈</span> Progress
+    </button>
+    <button class="nav-btn" onclick="showPage('sources')">
+      <span class="icon">🌐</span> Watch Sites
+    </button>
+  </nav>
+</div>
+
+<!-- ======== MAIN ======== -->
+<div id="main">
+  <header>
+    <div class="header-title" id="page-title">Dashboard</div>
+    <div class="header-right">
+      <input class="search-box" type="text" id="search-input" placeholder="🔍 Search anime..." oninput="renderLibrary()">
+      <button class="btn" onclick="openModal()">+ Add Anime</button>
+    </div>
+  </header>
+
+  <div id="content">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-bar">
+        <div class="stat-card">
+          <div class="stat-label">Total Anime</div>
+          <div class="stat-val stat-accent" id="s-total">0</div>
+          <div class="stat-sub">in your vault</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Episodes Watched</div>
+          <div class="stat-val stat-blue" id="s-eps">0</div>
+          <div class="stat-sub">total episodes</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Hours Spent</div>
+          <div class="stat-val stat-purple" id="s-hours">0</div>
+          <div class="stat-sub">≈ 24 min per ep</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Completed</div>
+          <div class="stat-val stat-green" id="s-done">0</div>
+          <div class="stat-sub">series finished</div>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
+        <div class="chart-card">
+          <div class="chart-title">Status Breakdown</div>
+          <div class="chart-sub">Your anime by watch status</div>
+          <div style="position:relative;height:200px;">
+            <canvas id="statusChart" role="img" aria-label="Pie chart of anime by status"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Genre Distribution</div>
+          <div class="chart-sub">Top genres in your library</div>
+          <div style="position:relative;height:200px;">
+            <canvas id="genreChart" role="img" aria-label="Bar chart of anime by genre"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Watch Activity</div>
+        <div class="chart-sub">Episodes logged per month</div>
+        <div style="position:relative;height:200px;">
+          <canvas id="activityChart" role="img" aria-label="Line chart of monthly watch activity"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== LIBRARY ===== -->
+    <div class="page" id="page-library">
+      <div class="genre-filter" id="genre-filter">
+        <div class="genre-pill active" onclick="filterGenre('all', this)">All</div>
+      </div>
+      <div class="section-header">
+        <div class="section-title" id="lib-section-title">All Anime</div>
+        <div class="section-count" id="lib-count">0 titles</div>
+      </div>
+      <div class="anime-grid" id="anime-grid"></div>
+    </div>
+
+    <!-- ===== PROGRESS ===== -->
+    <div class="page" id="page-progress">
+      <div class="chart-card">
+        <div class="chart-title">Weekly Watch Hours</div>
+        <div class="chart-sub">Estimated time spent watching this year</div>
+        <div style="position:relative;height:240px;">
+          <canvas id="weeklyChart" role="img" aria-label="Bar chart of weekly watch hours"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Completion Progress</div>
+        <div class="chart-sub">How far along each watching/planned anime is</div>
+        <div id="progress-list"></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Watch Log</div>
+        <div class="chart-sub">Recent activity — edit to add your own entries</div>
+        <div class="progress-log" id="watch-log"></div>
+        <div style="margin-top: 16px;">
+          <button class="btn btn-ghost" style="font-size:13px" onclick="logEntryModal()">+ Add Watch Log Entry</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SOURCES ===== -->
+    <div class="page" id="page-sources">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div>
+          <div class="section-title" style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:1px;">Watch Sites</div>
+          <div style="font-size:13px;color:var(--text3);margin-top:4px;">Your favourite streaming & download sources</div>
+        </div>
+        <button class="btn" onclick="openSourceModal()">+ Add Site</button>
+      </div>
+      <div class="sources-grid" id="sources-grid"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ======== ADD ANIME MODAL ======== -->
+<div class="modal-overlay" id="anime-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title-text">Add Anime</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-id">
+      <div class="form-group">
+        <label class="form-label">Anime Title *</label>
+        <input class="form-input" id="f-title" placeholder="e.g. Attack on Titan">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Genre</label>
+          <select class="form-input" id="f-genre">
+            <option value="Action">Action</option>
+            <option value="Adventure">Adventure</option>
+            <option value="Comedy">Comedy</option>
+            <option value="Drama">Drama</option>
+            <option value="Fantasy">Fantasy</option>
+            <option value="Horror">Horror</option>
+            <option value="Isekai">Isekai</option>
+            <option value="Mecha">Mecha</option>
+            <option value="Mystery">Mystery</option>
+            <option value="Romance">Romance</option>
+            <option value="Sci-Fi">Sci-Fi</option>
+            <option value="Shonen">Shonen</option>
+            <option value="Shojo">Shojo</option>
+            <option value="Seinen">Seinen</option>
+            <option value="Slice of Life">Slice of Life</option>
+            <option value="Sports">Sports</option>
+            <option value="Supernatural">Supernatural</option>
+            <option value="Thriller">Thriller</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-input" id="f-status">
+            <option value="watching">Watching</option>
+            <option value="completed">Completed</option>
+            <option value="planned">Planned</option>
+            <option value="dropped">Dropped</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Episodes Watched</label>
+          <input class="form-input" type="number" id="f-eps-watched" placeholder="e.g. 12" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Total Episodes</label>
+          <input class="form-input" type="number" id="f-eps-total" placeholder="e.g. 25" min="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Your Rating (0–10)</label>
+        <input class="form-input" type="number" id="f-rating" placeholder="e.g. 9" min="0" max="10" step="0.5">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Seasons</label>
+        <div class="seasons-editor" id="seasons-editor"></div>
+        <button class="add-season-btn" style="margin-top:8px" onclick="addSeasonRow()">+ Add Season</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea class="form-input" id="f-notes" rows="2" placeholder="Any thoughts..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveAnime()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== ADD SOURCE MODAL ======== -->
+<div class="modal-overlay" id="source-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="source-modal-title">Add Watch Site</div>
+      <button class="modal-close" onclick="closeSourceModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="se-id">
+      <div class="form-group">
+        <label class="form-label">Site Name *</label>
+        <input class="form-input" id="se-name" placeholder="e.g. Crunchyroll">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Domain *</label>
+        <input class="form-input" id="se-domain" placeholder="e.g. crunchyroll.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Full URL</label>
+        <input class="form-input" id="se-url" placeholder="https://crunchyroll.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tags (comma separated)</label>
+        <input class="form-input" id="se-tags" placeholder="Free, Subbed, Dubbed">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Color (hex)</label>
+        <input class="form-input" id="se-color" placeholder="#e63946" value="#e63946">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeSourceModal()">Cancel</button>
+      <button class="btn" onclick="saveSource()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======== LOG ENTRY MODAL ======== -->
+<div class="modal-overlay" id="log-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add Watch Log Entry</div>
+      <button class="modal-close" onclick="document.getElementById('log-modal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input class="form-input" type="date" id="log-date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Episodes Watched</label>
+          <input class="form-input" type="number" id="log-eps" min="1" placeholder="e.g. 3">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Anime</label>
+        <select class="form-input" id="log-anime"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Note (optional)</label>
+        <input class="form-input" id="log-note" placeholder="e.g. Season 2 finale!">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('log-modal').classList.remove('open')">Cancel</button>
+      <button class="btn" onclick="saveLog()">Add Entry</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">✓ Saved!</div>
+
+<script>
+// ======== DATA STORE ========
+let db = {
+  anime: [],
+  sources: [],
+  logs: [],
+};
+
+function save() { localStorage.setItem('anivault', JSON.stringify(db)); }
+function load() {
+  const d = localStorage.getItem('anivault');
+  if (d) db = JSON.parse(d);
+  if (!db.anime) db.anime = [];
+  if (!db.sources) db.sources = [];
+  if (!db.logs) db.logs = [];
+  // Seed demo data if empty
+  if (db.anime.length === 0) seedDemo();
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function seedDemo() {
+  db.anime = [
+    { id: uid(), title: 'Attack on Titan', genre: 'Action', status: 'completed', epsWatched: 94, epsTotal: 94, rating: 10, notes: 'Masterpiece!', seasons: [
+      { name: 'Season 1', eps: 25, watched: 25 },
+      { name: 'Season 2', eps: 12, watched: 12 },
+      { name: 'Season 3', eps: 22, watched: 22 },
+      { name: 'Season 4', eps: 29, watched: 29 },
+    ], addedAt: Date.now() - 9e6 },
+    { id: uid(), title: 'Demon Slayer', genre: 'Action', status: 'watching', epsWatched: 36, epsTotal: 55, rating: 9, notes: 'Amazing animation', seasons: [
+      { name: 'Season 1', eps: 26, watched: 26 },
+      { name: 'Season 2', eps: 18, watched: 10 },
+      { name: 'Season 3', eps: 11, watched: 0 },
+    ], addedAt: Date.now() - 5e6 },
+    { id: uid(), title: 'Fullmetal Alchemist: Brotherhood', genre: 'Fantasy', status: 'completed', epsWatched: 64, epsTotal: 64, rating: 10, notes: 'GOAT anime', seasons: [
+      { name: 'Full Series', eps: 64, watched: 64 },
+    ], addedAt: Date.now() - 8e6 },
+    { id: uid(), title: 'One Punch Man', genre: 'Action', status: 'watching', epsWatched: 13, epsTotal: 25, rating: 9, notes: 'Hilarious', seasons: [
+      { name: 'Season 1', eps: 12, watched: 12 },
+      { name: 'Season 2', eps: 13, watched: 1 },
+    ], addedAt: Date.now() - 4e6 },
+    { id: uid(), title: 'Your Name', genre: 'Romance', status: 'completed', epsWatched: 1, epsTotal: 1, rating: 10, notes: 'Movie. Cried 3 times.', seasons: [{ name: 'Movie', eps: 1, watched: 1 }], addedAt: Date.now() - 7e6 },
+    { id: uid(), title: 'Steins;Gate', genre: 'Sci-Fi', status: 'completed', epsWatched: 24, epsTotal: 24, rating: 10, notes: 'Mind-bending', seasons: [{ name: 'Season 1', eps: 24, watched: 24 }], addedAt: Date.now() - 6e6 },
+    { id: uid(), title: 'Re:Zero', genre: 'Isekai', status: 'watching', epsWatched: 30, epsTotal: 50, rating: 8, notes: '', seasons: [
+      { name: 'Season 1', eps: 25, watched: 25 },
+      { name: 'Season 2', eps: 25, watched: 5 },
+    ], addedAt: Date.now() - 3e6 },
+    { id: uid(), title: 'Vinland Saga', genre: 'Seinen', status: 'watching', epsWatched: 12, epsTotal: 48, rating: 9, notes: 'Brilliant character growth', seasons: [
+      { name: 'Season 1', eps: 24, watched: 12 },
+      { name: 'Season 2', eps: 24, watched: 0 },
+    ], addedAt: Date.now() - 2e6 },
+    { id: uid(), title: 'Chainsaw Man', genre: 'Action', status: 'planned', epsWatched: 0, epsTotal: 12, rating: null, notes: '', seasons: [{ name: 'Season 1', eps: 12, watched: 0 }], addedAt: Date.now() - 1e6 },
+    { id: uid(), title: 'Neon Genesis Evangelion', genre: 'Mecha', status: 'dropped', epsWatched: 18, epsTotal: 26, rating: 7, notes: 'Got too confusing for me', seasons: [{ name: 'Original Series', eps: 26, watched: 18 }], addedAt: Date.now() - 8.5e6 },
+  ];
+  db.sources = [
+    { id: uid(), name: 'Crunchyroll', domain: 'crunchyroll.com', url: 'https://crunchyroll.com', tags: ['Subbed','Dubbed','Premium'], color: '#f97316' },
+    { id: uid(), name: 'Funimation', domain: 'funimation.com', url: 'https://funimation.com', tags: ['Dubbed','Premium'], color: '#7c3aed' },
+    { id: uid(), name: 'Gogoanime', domain: 'gogoanime.cl', url: 'https://gogoanime.cl', tags: ['Free','Subbed'], color: '#3b82f6' },
+    { id: uid(), name: '9anime', domain: '9anime.to', url: 'https://9anime.to', tags: ['Free','Subbed','Dubbed'], color: '#10b981' },
+    { id: uid(), name: 'Aniwatch', domain: 'aniwatch.to', url: 'https://aniwatch.to', tags: ['Free','Subbed','HD'], color: '#ec4899' },
+  ];
+  db.logs = [
+    { id: uid(), date: fmtDate(new Date(Date.now()-864e5)), anime: 'Demon Slayer', eps: 3, note: 'Finished Mugen Train arc!' },
+    { id: uid(), date: fmtDate(new Date(Date.now()-2*864e5)), anime: 'Vinland Saga', eps: 4, note: 'S1 mid-arc' },
+    { id: uid(), date: fmtDate(new Date(Date.now()-4*864e5)), anime: 'Re:Zero', eps: 2, note: '' },
+    { id: uid(), date: fmtDate(new Date(Date.now()-7*864e5)), anime: 'One Punch Man', eps: 1, note: 'Season 2 ep 1' },
+  ];
+  save();
+}
+
+function fmtDate(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+// ======== NAVIGATION ========
+let currentStatus = 'all', currentGenre = 'all';
+let statusChartInst, genreChartInst, activityChartInst, weeklyChartInst;
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const titles = { dashboard: 'Dashboard', library: 'Anime Library', progress: 'Progress & Stats', sources: 'Watch Sites' };
+  document.getElementById('page-title').textContent = titles[name] || name;
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'library') { currentStatus = 'all'; renderLibrary(); }
+  if (name === 'progress') renderProgress();
+  if (name === 'sources') renderSources();
+}
+
+function filterStatus(st) {
+  currentStatus = st;
+  currentGenre = 'all';
+  document.querySelectorAll('.genre-pill').forEach(p => p.classList.remove('active'));
+  document.querySelector('.genre-pill').classList.add('active');
+  renderLibrary();
+}
+
+function filterGenre(g, el) {
+  currentGenre = g;
+  document.querySelectorAll('.genre-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  renderLibrary();
+}
+
+// ======== RENDER LIBRARY ========
+function renderLibrary() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  let list = db.anime.filter(a => {
+    const matchStatus = currentStatus === 'all' || a.status === currentStatus;
+    const matchGenre = currentGenre === 'all' || a.genre === currentGenre;
+    const matchSearch = !q || a.title.toLowerCase().includes(q) || a.genre.toLowerCase().includes(q);
+    return matchStatus && matchGenre && matchSearch;
+  });
+
+  // Genre pills
+  const genres = [...new Set(db.anime.map(a => a.genre))].sort();
+  const gf = document.getElementById('genre-filter');
+  gf.innerHTML = `<div class="genre-pill ${currentGenre==='all'?'active':''}" onclick="filterGenre('all',this)">All</div>`;
+  genres.forEach(g => {
+    const pill = document.createElement('div');
+    pill.className = 'genre-pill' + (currentGenre===g?' active':'');
+    pill.textContent = g;
+    pill.onclick = () => filterGenre(g, pill);
+    gf.appendChild(pill);
+  });
+
+  const counts = { watching:0, completed:0, planned:0, dropped:0 };
+  db.anime.forEach(a => { if(counts[a.status]!==undefined) counts[a.status]++; });
+  document.getElementById('nav-total').textContent = db.anime.length;
+  document.getElementById('nav-watching').textContent = counts.watching;
+  document.getElementById('nav-completed').textContent = counts.completed;
+  document.getElementById('nav-planned').textContent = counts.planned;
+  document.getElementById('nav-dropped').textContent = counts.dropped;
+
+  const title = currentStatus !== 'all'
+    ? currentStatus.charAt(0).toUpperCase()+currentStatus.slice(1)
+    : currentGenre !== 'all' ? currentGenre : 'All Anime';
+  document.getElementById('lib-section-title').textContent = title;
+  document.getElementById('lib-count').textContent = list.length + ' title' + (list.length!==1?'s':'');
+
+  const grid = document.getElementById('anime-grid');
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🎌</div><div class="empty-title">No anime found</div><div class="empty-text">Add some anime or change your filter</div></div>`;
+    return;
+  }
+  grid.innerHTML = list.map(a => animeCard(a)).join('');
+}
+
+function statusClass(s) {
+  return { watching:'status-watching', completed:'status-completed', planned:'status-planned', dropped:'status-dropped' }[s] || '';
+}
+function statusLabel(s) {
+  return { watching:'Watching', completed:'Completed', planned:'Planned', dropped:'Dropped' }[s] || s;
+}
+
+function animeCard(a) {
+  const pct = a.epsTotal > 0 ? Math.round((a.epsWatched/a.epsTotal)*100) : 0;
+  const seasons = (a.seasons||[]).map(s => {
+    const cls = s.watched >= s.eps ? 'season-done' : s.watched > 0 ? 'season-partial' : 'season-none';
+    return `<span class="season-badge ${cls}" title="${s.name}: ${s.watched}/${s.eps} eps">${s.name.replace('Season','S').replace('Season ','S')}</span>`;
+  }).join('');
+  const fillClass = a.status === 'completed' ? 'progress-fill complete' : 'progress-fill';
+  const rating = a.rating ? `⭐ ${a.rating}` : 'Unrated';
+  return `
+  <div class="anime-card" id="card-${a.id}">
+    <div class="anime-card-top">
+      <div class="anime-card-header">
+        <div class="anime-title">${esc(a.title)}</div>
+        <div class="anime-status ${statusClass(a.status)}">${statusLabel(a.status)}</div>
+      </div>
+      <div class="anime-genre">${esc(a.genre)}</div>
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>Episodes</span>
+          <span style="font-family:'JetBrains Mono',monospace">${a.epsWatched}/${a.epsTotal || '?'} (${pct}%)</span>
+        </div>
+        <div class="progress-bar"><div class="${fillClass}" style="width:${pct}%"></div></div>
+      </div>
+      ${seasons ? `<div class="seasons-row">${seasons}</div>` : ''}
+      <div class="anime-meta">
+        <span>${rating}</span>
+        ${a.notes ? `<span title="${esc(a.notes)}" style="color:var(--text3)">📝 Note</span>` : ''}
+      </div>
+    </div>
+    <div class="card-actions">
+      <button class="btn-sm" onclick="editAnime('${a.id}')">✏️ Edit</button>
+      <button class="btn-sm" onclick="quickEp('${a.id}',1)">+1 Ep</button>
+      <button class="btn-sm danger" onclick="deleteAnime('${a.id}')">🗑</button>
+    </div>
+  </div>`;
+}
+
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function quickEp(id, n) {
+  const a = db.anime.find(x => x.id === id);
+  if (!a) return;
+  a.epsWatched = Math.min(a.epsTotal || 9999, (a.epsWatched||0) + n);
+  if (a.epsWatched >= a.epsTotal && a.epsTotal > 0) a.status = 'completed';
+  save(); renderLibrary(); toast('+1 episode logged!');
+}
+
+function deleteAnime(id) {
+  if (!confirm('Remove this anime from your vault?')) return;
+  db.anime = db.anime.filter(a => a.id !== id);
+  save(); renderLibrary(); toast('Removed.');
+}
+
+// ======== ADD/EDIT ANIME MODAL ========
+let editingId = null;
+
+function openModal(id) {
+  editingId = id || null;
+  const modal = document.getElementById('anime-modal');
+  modal.classList.add('open');
+  document.getElementById('seasons-editor').innerHTML = '';
+
+  if (id) {
+    const a = db.anime.find(x => x.id === id);
+    document.getElementById('modal-title-text').textContent = 'Edit Anime';
+    document.getElementById('f-title').value = a.title;
+    document.getElementById('f-genre').value = a.genre;
+    document.getElementById('f-status').value = a.status;
+    document.getElementById('f-eps-watched').value = a.epsWatched;
+    document.getElementById('f-eps-total').value = a.epsTotal;
+    document.getElementById('f-rating').value = a.rating || '';
+    document.getElementById('f-notes').value = a.notes || '';
+    (a.seasons||[]).forEach(s => addSeasonRow(s));
+  } else {
+    document.getElementById('modal-title-text').textContent = 'Add Anime';
+    document.getElementById('f-title').value = '';
+    document.getElementById('f-genre').value = 'Action';
+    document.getElementById('f-status').value = 'watching';
+    document.getElementById('f-eps-watched').value = '';
+    document.getElementById('f-eps-total').value = '';
+    document.getElementById('f-rating').value = '';
+    document.getElementById('f-notes').value = '';
+    addSeasonRow();
+  }
+}
+
+function editAnime(id) { openModal(id); }
+function closeModal() { document.getElementById('anime-modal').classList.remove('open'); }
+
+function addSeasonRow(data) {
+  const ed = document.getElementById('seasons-editor');
+  const row = document.createElement('div');
+  row.className = 'season-row';
+  row.innerHTML = `
+    <input type="text" value="${esc(data?.name||'Season '+(ed.children.length+1))}" placeholder="Season name" style="flex:1">
+    <span class="sep">Watched</span>
+    <input type="number" value="${data?.watched||0}" min="0" style="width:55px;text-align:center">
+    <span class="sep">/</span>
+    <input type="number" value="${data?.eps||0}" min="0" style="width:55px;text-align:center" placeholder="Total">
+    <button onclick="this.parentElement.remove()" style="background:none;border:none;color:var(--text3);cursor:pointer;padding:2px 4px;border-radius:4px;font-size:16px">×</button>`;
+  ed.appendChild(row);
+}
+
+function saveAnime() {
+  const title = document.getElementById('f-title').value.trim();
+  if (!title) { alert('Please enter a title.'); return; }
+  const seasons = [];
+  document.querySelectorAll('.season-row').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    seasons.push({ name: inputs[0].value||'Season', watched: parseInt(inputs[1].value)||0, eps: parseInt(inputs[2].value)||0 });
+  });
+  const obj = {
+    id: editingId || uid(),
+    title,
+    genre: document.getElementById('f-genre').value,
+    status: document.getElementById('f-status').value,
+    epsWatched: parseInt(document.getElementById('f-eps-watched').value)||0,
+    epsTotal: parseInt(document.getElementById('f-eps-total').value)||0,
+    rating: parseFloat(document.getElementById('f-rating').value)||null,
+    notes: document.getElementById('f-notes').value,
+    seasons,
+    addedAt: editingId ? (db.anime.find(a=>a.id===editingId)?.addedAt||Date.now()) : Date.now(),
+  };
+  if (editingId) {
+    const idx = db.anime.findIndex(a => a.id === editingId);
+    db.anime[idx] = obj;
+  } else {
+    db.anime.push(obj);
+  }
+  save(); closeModal(); renderLibrary(); toast('Saved!');
+}
+
+// ======== SOURCES ========
+function renderSources() {
+  const grid = document.getElementById('sources-grid');
+  if (!db.sources.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🌐</div><div class="empty-title">No sites yet</div><div class="empty-text">Add your favourite streaming sites</div></div>`;
+    return;
+  }
+  grid.innerHTML = db.sources.map(s => {
+    const tags = (s.tags||[]).map(t => `<span class="source-tag">${esc(t)}</span>`).join('');
+    const initials = s.name.slice(0,2).toUpperCase();
+    const col = s.color || '#e63946';
+    const bg = col + '22';
+    return `
+    <div class="source-card">
+      <div class="source-header">
+        <div class="source-icon" style="background:${bg};color:${col}">${initials}</div>
+        <div>
+          <div class="source-name">${esc(s.name)}</div>
+        </div>
+      </div>
+      <div class="source-domain">🔗 ${esc(s.domain)}</div>
+      <div class="source-tags">${tags}</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <a class="source-link" href="${esc(s.url)}" target="_blank">Visit Site ↗</a>
+        <span style="flex:1"></span>
+        <button class="btn-sm" onclick="editSource('${s.id}')">✏️</button>
+        <button class="btn-sm danger" onclick="deleteSource('${s.id}')">🗑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+let editingSourceId = null;
+function openSourceModal(id) {
+  editingSourceId = id || null;
+  document.getElementById('source-modal').classList.add('open');
+  if (id) {
+    const s = db.sources.find(x => x.id === id);
+    document.getElementById('source-modal-title').textContent = 'Edit Site';
+    document.getElementById('se-name').value = s.name;
+    document.getElementById('se-domain').value = s.domain;
+    document.getElementById('se-url').value = s.url;
+    document.getElementById('se-tags').value = (s.tags||[]).join(', ');
+    document.getElementById('se-color').value = s.color||'#e63946';
+  } else {
+    document.getElementById('source-modal-title').textContent = 'Add Watch Site';
+    ['se-name','se-domain','se-url','se-tags'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('se-color').value = '#e63946';
+  }
+}
+function closeSourceModal() { document.getElementById('source-modal').classList.remove('open'); }
+function editSource(id) { openSourceModal(id); }
+function deleteSource(id) {
+  if (!confirm('Remove this site?')) return;
+  db.sources = db.sources.filter(s => s.id !== id);
+  save(); renderSources(); toast('Removed.');
+}
+function saveSource() {
+  const name = document.getElementById('se-name').value.trim();
+  const domain = document.getElementById('se-domain').value.trim();
+  if (!name || !domain) { alert('Name and domain are required.'); return; }
+  const tags = document.getElementById('se-tags').value.split(',').map(t=>t.trim()).filter(Boolean);
+  const obj = {
+    id: editingSourceId || uid(),
+    name, domain,
+    url: document.getElementById('se-url').value.trim() || 'https://' + domain,
+    tags,
+    color: document.getElementById('se-color').value || '#e63946',
+  };
+  if (editingSourceId) {
+    const idx = db.sources.findIndex(s => s.id === editingSourceId);
+    db.sources[idx] = obj;
+  } else {
+    db.sources.push(obj);
+  }
+  save(); closeSourceModal(); renderSources(); toast('Site saved!');
+}
+
+// ======== WATCH LOG ========
+function logEntryModal() {
+  const m = document.getElementById('log-modal');
+  const sel = document.getElementById('log-anime');
+  sel.innerHTML = db.anime.map(a => `<option value="${esc(a.title)}">${esc(a.title)}</option>`).join('');
+  document.getElementById('log-date').value = fmtDate(new Date());
+  document.getElementById('log-eps').value = '';
+  document.getElementById('log-note').value = '';
+  m.classList.add('open');
+}
+function saveLog() {
+  const date = document.getElementById('log-date').value;
+  const eps = parseInt(document.getElementById('log-eps').value)||1;
+  const anime = document.getElementById('log-anime').value;
+  const note = document.getElementById('log-note').value.trim();
+  db.logs.unshift({ id: uid(), date, anime, eps, note });
+  save();
+  document.getElementById('log-modal').classList.remove('open');
+  renderProgress(); toast('Log entry added!');
+}
+
+// ======== DASHBOARD CHARTS ========
+function renderDashboard() {
+  const counts = { watching:0, completed:0, planned:0, dropped:0 };
+  let totalEps = 0;
+  db.anime.forEach(a => { if(counts[a.status]!==undefined) counts[a.status]++; totalEps += a.epsWatched||0; });
+  document.getElementById('s-total').textContent = db.anime.length;
+  document.getElementById('s-eps').textContent = totalEps;
+  document.getElementById('s-hours').textContent = Math.round(totalEps * 24 / 60);
+  document.getElementById('s-done').textContent = counts.completed;
+  document.getElementById('nav-total').textContent = db.anime.length;
+  document.getElementById('nav-watching').textContent = counts.watching;
+  document.getElementById('nav-completed').textContent = counts.completed;
+  document.getElementById('nav-planned').textContent = counts.planned;
+  document.getElementById('nav-dropped').textContent = counts.dropped;
+
+  // Status chart
+  if (statusChartInst) statusChartInst.destroy();
+  statusChartInst = new Chart(document.getElementById('statusChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Watching','Completed','Planned','Dropped'],
+      datasets: [{ data: [counts.watching, counts.completed, counts.planned, counts.dropped],
+        backgroundColor: ['#3b82f6','#10b981','#6b7280','#ef4444'],
+        borderWidth: 0, hoverOffset: 4 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#9090b0', font: { size: 11 }, padding: 12 } } } }
+  });
+
+  // Genre chart
+  const genreCounts = {};
+  db.anime.forEach(a => { genreCounts[a.genre] = (genreCounts[a.genre]||0)+1; });
+  const gSorted = Object.entries(genreCounts).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  if (genreChartInst) genreChartInst.destroy();
+  genreChartInst = new Chart(document.getElementById('genreChart'), {
+    type: 'bar',
+    data: {
+      labels: gSorted.map(x=>x[0]),
+      datasets: [{ data: gSorted.map(x=>x[1]), backgroundColor: '#e63946aa', borderColor: '#e63946', borderWidth: 1, borderRadius: 4 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: '#9090b0', font:{size:11} }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                y: { ticks: { color: '#9090b0', font:{size:11}, stepSize:1 }, grid: { color: 'rgba(255,255,255,0.04)' } } } }
+  });
+
+  // Activity chart (from logs)
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const now = new Date();
+  const monthData = Array(6).fill(0);
+  const monthLabels = [];
+  for (let i=5; i>=0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    monthLabels.push(months[d.getMonth()]);
+  }
+  db.logs.forEach(l => {
+    const d = new Date(l.date);
+    const diff = (now.getFullYear()-d.getFullYear())*12 + (now.getMonth()-d.getMonth());
+    if (diff >= 0 && diff < 6) monthData[5-diff] += l.eps||0;
+  });
+  if (activityChartInst) activityChartInst.destroy();
+  activityChartInst = new Chart(document.getElementById('activityChart'), {
+    type: 'line',
+    data: {
+      labels: monthLabels,
+      datasets: [{ label: 'Episodes', data: monthData, borderColor: '#e63946', backgroundColor: 'rgba(230,57,70,0.1)', tension: 0.4, fill: true, pointBackgroundColor: '#e63946', pointRadius: 4 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: '#9090b0', font:{size:11} }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                y: { ticks: { color: '#9090b0', font:{size:11} }, grid: { color: 'rgba(255,255,255,0.04)' } } } }
+  });
+}
+
+// ======== PROGRESS PAGE ========
+function renderProgress() {
+  // Progress bars for active anime
+  const active = db.anime.filter(a => a.status === 'watching' || a.status === 'planned');
+  const pl = document.getElementById('progress-list');
+  if (!active.length) {
+    pl.innerHTML = `<p style="color:var(--text3);font-size:14px;margin-top:12px">No anime currently in progress.</p>`;
+  } else {
+    pl.innerHTML = active.map(a => {
+      const pct = a.epsTotal > 0 ? Math.round((a.epsWatched/a.epsTotal)*100) : 0;
+      return `<div style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px">
+          <span style="font-size:14px;font-weight:500">${esc(a.title)}</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text3)">${a.epsWatched}/${a.epsTotal||'?'} eps · ${pct}%</span>
+        </div>
+        <div class="progress-bar" style="height:7px">
+          <div class="progress-fill" style="width:${pct}%"></div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Weekly chart (last 8 weeks from logs)
+  const weekData = Array(8).fill(0);
+  const weekLabels = [];
+  const now = new Date();
+  for (let i=7; i>=0; i--) {
+    const d = new Date(now - i*7*864e5);
+    weekLabels.push(`W${8-i}`);
+  }
+  db.logs.forEach(l => {
+    const d = new Date(l.date);
+    const weeksAgo = Math.floor((now - d) / (7*864e5));
+    if (weeksAgo >= 0 && weeksAgo < 8) weekData[7-weeksAgo] += Math.round((l.eps||0)*24/60*10)/10;
+  });
+  if (weeklyChartInst) weeklyChartInst.destroy();
+  weeklyChartInst = new Chart(document.getElementById('weeklyChart'), {
+    type: 'bar',
+    data: {
+      labels: weekLabels,
+      datasets: [{ label: 'Hours', data: weekData, backgroundColor: '#7c3aed88', borderColor: '#7c3aed', borderWidth: 1, borderRadius: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: '#9090b0', font:{size:11} }, grid: { color: 'rgba(255,255,255,0.04)' } },
+                y: { title: { display: true, text: 'Hours', color: '#9090b0', font:{size:11} }, ticks: { color: '#9090b0', font:{size:11} }, grid: { color: 'rgba(255,255,255,0.04)' } } } }
+  });
+
+  // Watch log
+  const wl = document.getElementById('watch-log');
+  if (!db.logs.length) {
+    wl.innerHTML = `<p style="color:var(--text3);font-size:14px;margin-top:8px">No log entries yet.</p>`;
+  } else {
+    wl.innerHTML = db.logs.slice(0,20).map(l => `
+      <div class="log-item">
+        <span class="log-date">${l.date}</span>
+        <span class="log-dot"></span>
+        <span class="log-desc">Watched <strong>${esc(l.anime)}</strong>${l.note ? ' — ' + esc(l.note) : ''}</span>
+        <span class="log-eps">+${l.eps} ep${l.eps>1?'s':''}</span>
+      </div>`).join('');
+  }
+}
+
+// ======== TOAST ========
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = '✓ ' + msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ======== CLOSE ON OVERLAY CLICK ========
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ======== INIT ========
+load();
+renderDashboard();
+renderLibrary();
+</script>
+</body>
+</html>
